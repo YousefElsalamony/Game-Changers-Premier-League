@@ -6,7 +6,7 @@ Math 105 – Statistics & Probability Project (Fall 2026)
 ## Team
 | # | Member | Task |
 |---|---|---|
-| 1 | Yousef Elsalamony (Team Leader) | Research Question + Introduction + Dataset |
+| 1 | Yousef Elsalamony | Research Question + Introduction + Dataset |
 | 2 | Mahmoud Radwan | Data Cleaning + Preparation |
 | 3 | Mohamed Allam | Descriptive Statistics |
 | 4 | Hassan Nezar | Data Visualization |
