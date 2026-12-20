@@ -19,4 +19,8 @@ Math 105 – Statistics & Probability Project (Fall 2026)
 Source: https://football-data.co.uk/englandm.php (Premier League, seasons 2015/16–2025/26)
 
 ## Research Question
-(to be finalized in docs/plan.md)
+**Main:** Is home advantage statistically real in the Premier League (2015/16–2025/26), and did it decline in matches played behind closed doors during COVID-19?
+
+**Secondary (descriptive only):** How did VAR and the 5-substitution rule relate to changes in goals, cards, and fouls?
+
+See `docs/plan.md` for hypotheses (alpha = 0.05) and `docs/references.md` for verified sources.
