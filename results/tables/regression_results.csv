@@ -1,0 +1,7 @@
+Model,Term,Meaning,n,Coef,SE,CI_low,CI_high,p_value,Significant,Fit_stat,Fit_value,Exp_coef,Exp_CI_low,Exp_CI_high
+OLS: GoalDiff ~ Period,Intercept (Pre-COVID),mean goal difference,4180,0.3363,0.0438,0.2505,0.4221,0.0,yes,R2,0.0017,,,
+OLS: GoalDiff ~ Period,Closed Doors vs Pre-COVID,difference in mean goal difference,4180,-0.2558,0.0995,-0.4509,-0.0607,0.0102,yes,R2,0.0017,,,
+OLS: GoalDiff ~ Period,Post-COVID vs Pre-COVID,difference in mean goal difference,4180,-0.0684,0.0618,-0.1895,0.0527,0.2683,no,R2,0.0017,,,
+Logit: HomeWin ~ Period,Intercept (Pre-COVID),odds of a home win,4180,-0.1708,0.0472,-0.2633,-0.0782,0.0003,yes,Pseudo_R2,0.001,0.843,0.7685,0.9247
+Logit: HomeWin ~ Period,Closed Doors vs Pre-COVID,odds ratio,4180,-0.2506,0.1053,-0.457,-0.0443,0.0173,yes,Pseudo_R2,0.001,0.7783,0.6332,0.9567
+Logit: HomeWin ~ Period,Post-COVID vs Pre-COVID,odds ratio,4180,-0.064,0.0661,-0.1934,0.0655,0.3327,no,Pseudo_R2,0.001,0.938,0.8241,1.0677
