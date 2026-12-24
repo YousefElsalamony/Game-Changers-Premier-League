@@ -7,3 +7,6 @@ venv/
 .env
 .DS_Store
 /.arena-artifacts
+
+/docs/statistics_guide.html
+/docs/showcase_template.html
