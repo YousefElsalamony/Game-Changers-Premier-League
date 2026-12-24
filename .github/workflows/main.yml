@@ -1,0 +1,36 @@
+name: Run Task 6 Correlation
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run-correlation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install numpy pandas scipy matplotlib
+
+      - name: Run Task 6 script
+        env:
+          PYTHONPATH: src
+        run: python src/06_correlation.py
+
+      - name: Upload results artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-6-results
+          path: |
+            results/tables/correlations_with_goaldiff.csv
+            results/tables/06_goaldiff_corr_by_period.csv
+            results/figures/06_*.png
