@@ -1,0 +1,13 @@
+relation,x,y,n,pearson_r,pearson_p,sig_pearson,spearman_rho,spearman_p,sig_spearman,strength_pearson
+Home Shots on Target vs Home Goals,HST,FTHG,4179,0.5977,0.0,True,0.5886,0.0,True,strong
+Away Shots on Target vs Away Goals,AST,FTAG,4179,0.599,0.0,True,0.567,0.0,True,strong
+Shots on Target Difference vs Goal Difference,ShotsOnTargetDiff,GoalDiff,4179,0.6412,0.0,True,0.6164,0.0,True,strong
+Corners Difference vs Goal Difference,CornersDiff,GoalDiff,4180,0.1207,4.944642587589326e-15,True,0.1065,5.017425890314909e-12,True,weak
+Total Fouls vs Total Yellow Cards,TotalFouls,TotalYellow,4180,0.3971,6.579319951291594e-158,True,0.3921,1.203080169408764e-153,True,moderate
+Home Fouls vs Home Yellow Cards,HF,HY,4180,0.3651,5.203565218893965e-132,True,0.3584,6.695682926616711e-127,True,moderate
+Away Fouls vs Away Yellow Cards,AF,AY,4180,0.365,7.042236809156967e-132,True,0.3481,2.364974079093752e-119,True,moderate
+Home Goals vs Away Goals,FTHG,FTAG,4180,-0.13,3.2725919829245244e-17,True,-0.1168,3.6704231340576944e-14,True,weak
+Shots Difference vs Goal Difference,ShotsDiff,GoalDiff,4179,0.3939,3.912321054057362e-155,True,0.3758,2.524194912043338e-140,True,moderate
+Fouls Difference vs Goal Difference,FoulsDiff,GoalDiff,4180,-0.0445,0.004043504921031708,True,-0.0544,0.00043688541403599324,True,negligible
+Yellow Cards Difference vs Goal Difference,YellowDiff,GoalDiff,4180,-0.1282,8.584814192231978e-17,True,-0.1239,9.038239277921083e-16,True,weak
+Red Cards Difference vs Goal Difference,RedDiff,GoalDiff,4180,-0.1489,3.789296852174887e-22,True,-0.1429,1.598941616008186e-20,True,weak

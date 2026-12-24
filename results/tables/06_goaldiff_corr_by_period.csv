@@ -1,0 +1,4 @@
+period,n,pearson_r,pearson_p,sig_pearson,spearman_rho,spearman_p,sig_spearman,strength_pearson
+Pre-COVID,1808,0.6347,2.045837583448261e-204,True,0.6096,1.8215656022578357e-184,True,strong
+Closed Doors,472,0.6847,1.4787643859511904e-66,True,0.6632,3.999863989533962e-61,True,strong
+Post-COVID,1899,0.6357,1.597454406168569e-215,True,0.6107,1.5475615794611448e-194,True,strong
