@@ -1,6 +1,7 @@
 """Shared publication-grade Matplotlib styling for all Game Changers charts."""
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 
 DPI = 300
 
@@ -18,6 +19,7 @@ PALETTE = {
     "grid": "#E2E8F0",
     "spine": "#94A3B8",
     "shade": "#94A3B8",
+    "diag_bg": "#F1F5F9",
 }
 
 SOURCE_TEXT = "Source: football-data.co.uk (Premier League 2015/16\u20132025/26)"
@@ -28,6 +30,7 @@ def apply_style() -> None:
     mpl.rcParams.update({
         "font.family": "sans-serif",
         "font.sans-serif": ["DejaVu Sans", "Segoe UI", "Arial"],
+        "axes.unicode_minus": True,
         "font.size": 10,
         "axes.titlesize": 12.5,
         "axes.titleweight": "bold",
@@ -56,6 +59,48 @@ def apply_style() -> None:
         "savefig.bbox": "tight",
         "savefig.pad_inches": 0.16,
     })
+
+
+def fmt_signed(val: float, decimals: int = 2) -> str:
+    """Format a signed number with explicit '+' and Unicode minus."""
+    if abs(val) < 0.5 * (10 ** (-decimals)):
+        val = 0.0
+    if val > 0:
+        return f"+{val:.{decimals}f}"
+    if val < 0:
+        return f"\u2212{abs(val):.{decimals}f}"
+    return f"{0.0:.{decimals}f}"
+
+
+def signed_tick_formatter(decimals: int = 0) -> FuncFormatter:
+    """Axis tick formatter: + for positive, 0 for zero, Unicode minus for negative."""
+    return FuncFormatter(lambda v, _: fmt_signed(float(v), decimals))
+
+
+def add_direction_badges(
+    ax,
+    pos_label: str = "\u2191 Home win (> 0)",
+    neg_label: str = "\u2193 Away win (< 0)",
+    pos_xy: tuple[float, float] = (0.985, 0.96),
+    neg_xy: tuple[float, float] = (0.985, 0.04),
+    pos_ha: str = "right",
+    neg_ha: str = "right",
+) -> None:
+    """Add unobtrusive badges clarifying positive vs negative difference regions."""
+    ax.text(
+        pos_xy[0], pos_xy[1], pos_label,
+        transform=ax.transAxes, ha=pos_ha, va="top",
+        fontsize=8.3, fontweight="bold", color=PALETTE["navy"],
+        bbox=dict(boxstyle="round,pad=0.24", facecolor="white", edgecolor=PALETTE["navy_soft"], alpha=0.94),
+        zorder=6,
+    )
+    ax.text(
+        neg_xy[0], neg_xy[1], neg_label,
+        transform=ax.transAxes, ha=neg_ha, va="bottom",
+        fontsize=8.3, fontweight="bold", color=PALETTE["amber"],
+        bbox=dict(boxstyle="round,pad=0.24", facecolor="white", edgecolor=PALETTE["amber_soft"], alpha=0.94),
+        zorder=6,
+    )
 
 
 def legend_above(ax, ncol: int = 2, y_offset: float = 1.015) -> None:
