@@ -32,11 +32,15 @@ def main() -> None:
 
     # 2. Bar chart: mean home and away goals in each period.
     goals = df.groupby("Period")[["FTHG", "FTAG"]].mean().reindex(PERIODS)
-    ax = goals.plot(kind="bar", figsize=(8, 4))
+    ax = goals.plot(kind="bar", figsize=(9, 4.5))
     ax.set_title("Mean home and away goals by period")
     ax.set_ylabel("Goals per match")
     ax.set_xlabel("")
-    ax.legend(["Home goals", "Away goals"])
+    ax.set_ylim(0, 1.9)  # headroom so the legend/value labels don't cover the bars
+    ax.legend(["Home goals", "Away goals"], loc="upper left")
+    for bars in ax.containers:  # write the value on top of each bar
+        ax.bar_label(bars, fmt="%.2f", padding=3)
+    plt.setp(ax.get_xticklabels(), rotation=0, ha="center")
     ax.figure.tight_layout()
     ax.figure.savefig(FIG / "04_goals_by_period.png")
     plt.close(ax.figure)
