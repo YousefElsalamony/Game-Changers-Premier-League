@@ -14,16 +14,76 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
-from matplotlib.ticker import MultipleLocator
+from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from common import ALPHA, FIG, PERIODS, TAB, load, shots_ok
-from plot_style import PALETTE, apply_style, finalize_layout, legend_above, save_chart
+from plot_style import (
+    PALETTE,
+    add_direction_badges,
+    apply_style,
+    finalize_layout,
+    fmt_signed,
+    legend_above,
+    save_chart,
+    signed_tick_formatter,
+)
 
 RNG = np.random.default_rng(42)
 
+HEATMAP_Y_LABELS = {
+    "FTHG": "Home Goals (FTHG)",
+    "FTAG": "Away Goals (FTAG)",
+    "GoalDiff": "Goal Diff",
+    "HS": "Home Shots (HS)",
+    "AS": "Away Shots (AS)",
+    "HST": "Home SoT (HST)",
+    "AST": "Away SoT (AST)",
+    "HF": "Home Fouls (HF)",
+    "AF": "Away Fouls (AF)",
+    "HC": "Home Corners (HC)",
+    "AC": "Away Corners (AC)",
+    "HY": "Home Yellow (HY)",
+    "AY": "Away Yellow (AY)",
+    "HR": "Home Red (HR)",
+    "AR": "Away Red (AR)",
+    "ShotsDiff": "Shots Diff",
+    "ShotsOnTargetDiff": "SoT Diff",
+    "CornersDiff": "Corners Diff",
+    "FoulsDiff": "Fouls Diff",
+    "YellowDiff": "Yellow Diff",
+    "RedDiff": "Red Diff",
+}
+
+HEATMAP_CORE_X_LABELS = {
+    "FTHG": "FTHG",
+    "FTAG": "FTAG",
+    "GoalDiff": "GoalDiff",
+    "HS": "HS",
+    "AS": "AS",
+    "HST": "HST",
+    "AST": "AST",
+    "HF": "HF",
+    "AF": "AF",
+    "HC": "HC",
+    "AC": "AC",
+    "HY": "HY",
+    "AY": "AY",
+    "HR": "HR",
+    "AR": "AR",
+}
+
+HEATMAP_DIFF_X_LABELS = {
+    "GoalDiff": "Goal\nDiff",
+    "ShotsDiff": "Shots\nDiff",
+    "ShotsOnTargetDiff": "SoT\nDiff",
+    "CornersDiff": "Corners\nDiff",
+    "FoulsDiff": "Fouls\nDiff",
+    "YellowDiff": "Yellow\nDiff",
+    "RedDiff": "Red\nDiff",
+}
 
 def build_col_lookup(df: pd.DataFrame) -> dict[str, str]:
     return {c.strip().lower(): c for c in df.columns}
@@ -108,7 +168,15 @@ def compute_pair_stats(df: pd.DataFrame, x_col: str, y_col: str) -> dict | None:
 
 
 def format_p(p_val: float) -> str:
-    return "p < 1e-300" if p_val == 0.0 else f"p = {p_val:.2e}"
+    if p_val == 0.0:
+        return "p < 1e\u2212300"
+    return f"p = {p_val:.2e}".replace("-", "\u2212")
+
+
+def _ticks_in_bounds(lo: float, hi: float, step: int, non_negative: bool) -> np.ndarray:
+    start = 0 if non_negative else int(np.ceil(lo / step) * step)
+    stop = int(np.floor(hi / step) * step)
+    return np.arange(start, stop + 1, step)
 
 
 def save_scatter(
@@ -126,8 +194,10 @@ def save_scatter(
     zero_lines: bool = False,
     xlim: tuple[float, float] | None = None,
     ylim: tuple[float, float] | None = None,
-    x_step: int | None = None,
-    y_step: int | None = None,
+    x_step: int = 2,
+    y_step: int = 2,
+    signed_x: bool = False,
+    signed_y: bool = False,
 ) -> dict | None:
     lookup = build_col_lookup(df)
     x_col = resolve_col(df, lookup, x_key)
@@ -150,10 +220,10 @@ def save_scatter(
     x_plot = x_raw + (RNG.normal(0.0, jitter_x, size=n) if jitter_x > 0 else 0.0)
     y_plot = y_raw + (RNG.normal(0.0, jitter_y, size=n) if jitter_y > 0 else 0.0)
 
-    fig, ax = plt.subplots(figsize=(8.8, 5.4))
+    fig, ax = plt.subplots(figsize=(8.9, 5.6))
     if zero_lines:
-        ax.axhline(0, color=PALETTE["slate"], linestyle=":", linewidth=0.95, alpha=0.65, zorder=1)
-        ax.axvline(0, color=PALETTE["slate"], linestyle=":", linewidth=0.95, alpha=0.65, zorder=1)
+        ax.axhline(0, color=PALETTE["slate"], linestyle=":", linewidth=0.95, alpha=0.70, zorder=1)
+        ax.axvline(0, color=PALETTE["slate"], linestyle=":", linewidth=0.95, alpha=0.70, zorder=1)
 
     ax.scatter(
         x_plot, y_plot,
@@ -179,17 +249,40 @@ def save_scatter(
     ax.plot(
         x_line, y_line,
         color=PALETTE["crimson"], linewidth=2.2,
-        label=f"Linear fit (slope = {slope:+.2f}".replace("-", "\u2212") + ", 95% CI)", zorder=4,
+        label=f"Linear fit (slope = {fmt_signed(float(slope), 2)}, 95% CI)", zorder=4,
     )
 
+    # Guarantee zero clipped points even after jitter while preserving matched scales.
+    x_lo = float(x_plot.min()) - 0.65
+    x_hi = float(x_plot.max()) + 0.65
+    y_lo = float(y_plot.min()) - 0.65
+    y_hi = float(y_plot.max()) + 0.65
     if xlim is not None:
-        ax.set_xlim(*xlim)
+        x_lo = min(xlim[0], x_lo)
+        x_hi = max(xlim[1], x_hi)
     if ylim is not None:
-        ax.set_ylim(*ylim)
-    if x_step is not None:
-        ax.xaxis.set_major_locator(MultipleLocator(x_step))
-    if y_step is not None:
-        ax.yaxis.set_major_locator(MultipleLocator(y_step))
+        y_lo = min(ylim[0], y_lo)
+        y_hi = max(ylim[1], y_hi)
+
+    ax.set_xlim(x_lo, x_hi)
+    ax.set_ylim(y_lo, y_hi)
+    ax.set_xticks(_ticks_in_bounds(x_lo, x_hi, x_step, non_negative=not signed_x))
+    ax.set_yticks(_ticks_in_bounds(y_lo, y_hi, y_step, non_negative=not signed_y))
+    if signed_x:
+        ax.xaxis.set_major_formatter(signed_tick_formatter(0))
+    if signed_y:
+        ax.yaxis.set_major_formatter(signed_tick_formatter(0))
+    if zero_lines and signed_y:
+        add_direction_badges(
+            ax,
+            pos_label="\u2191 Home win (+)",
+            neg_label="\u2193 Away win (\u2212)",
+            pos_xy=(0.015, 0.96),
+            neg_xy=(0.985, 0.04),
+            pos_ha="left",
+            neg_ha="right",
+        )
+
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.grid(True, linestyle="--", linewidth=0.7, color=PALETTE["grid"], alpha=0.9)
@@ -200,7 +293,8 @@ def save_scatter(
         fig,
         title,
         f"Pearson r = {r_str} ({format_p(p_pearson)})  \u00b7  Spearman \u03c1 = {rho_str}  \u00b7  n = {n:,}",
-        "Task 6: Correlation  |  Association does not imply causation",
+        "Correlation  |  Association does not imply causation",
+        extra_top=0.10,
     )
     save_chart(fig, FIG / filename)
 
@@ -226,25 +320,48 @@ def save_heatmap(
     if len(resolved) < 2:
         return
 
+    y_labels = [HEATMAP_Y_LABELS.get(c, c) for c in resolved]
     num_df = df[resolved].apply(pd.to_numeric, errors="coerce")
     corr_matrix = num_df.corr(method=method)
     values = corr_matrix.values
     n = len(resolved)
 
-    mask = np.triu(np.ones((n, n), dtype=bool), k=1)
-    masked_vals = np.ma.array(values, mask=mask)
+    mask_upper_and_diag = np.triu(np.ones((n, n), dtype=bool), k=0)
+    masked_vals = np.ma.array(values, mask=mask_upper_and_diag)
 
     is_small = n <= 8
-    figsize = (8.8, 7.1) if is_small else (11.6, 9.6)
-    cell_fs = 10.4 if is_small else 8.3
-    tick_fs = 10.0 if is_small else 9.3
-    rot = 30 if is_small else 40
+    if is_small:
+        x_labels = [HEATMAP_DIFF_X_LABELS.get(c, HEATMAP_Y_LABELS.get(c, c)) for c in resolved]
+        figsize = (9.0, 7.3)
+        cell_fs = 10.2
+        tick_fs = 9.6
+        x_rot, x_ha, x_va = 0, "center", "top"
+    else:
+        x_labels = [HEATMAP_CORE_X_LABELS.get(c, c) for c in resolved]
+        figsize = (11.8, 10.0)
+        cell_fs = 8.2
+        tick_fs = 9.4
+        x_rot, x_ha, x_va = 38, "right", "top"
 
     cmap = plt.colormaps["RdBu_r"].copy()
     cmap.set_bad(color="white")
 
     fig, ax = plt.subplots(figsize=figsize)
     im = ax.imshow(masked_vals, vmin=-1, vmax=1, cmap=cmap, interpolation="nearest")
+
+    # Neutral diagonal cells so red/blue intensity highlights real cross-variable correlations.
+    for i in range(n):
+        ax.add_patch(
+            Rectangle(
+                (i - 0.5, i - 0.5), 1.0, 1.0,
+                facecolor=PALETTE["diag_bg"], edgecolor="white", linewidth=1.3, zorder=2,
+            )
+        )
+        ax.text(
+            i, i, "1.00",
+            ha="center", va="center", color=PALETTE["muted"],
+            fontsize=cell_fs, fontweight="normal", zorder=3,
+        )
 
     ax.grid(False)
     for spine in ax.spines.values():
@@ -257,21 +374,21 @@ def save_heatmap(
 
     ax.set_xticks(range(n))
     ax.set_yticks(range(n))
-    ax.set_xticklabels(resolved, rotation=rot, ha="right", rotation_mode="anchor", fontsize=tick_fs, color=PALETTE["text"])
-    ax.set_yticklabels(resolved, va="center", fontsize=tick_fs, color=PALETTE["text"])
+    ax.set_xticklabels(x_labels, rotation=x_rot, ha=x_ha, va=x_va, rotation_mode="anchor", fontsize=tick_fs, color=PALETTE["text"])
+    ax.set_yticklabels(y_labels, va="center", fontsize=tick_fs, color=PALETTE["text"])
 
     for i in range(n):
-        for j in range(n):
-            if mask[i, j]:
-                continue
+        for j in range(i):
             val = float(values[i, j])
             if abs(val) < 0.005:
                 val = 0.0
-            text_color = "white" if abs(val) >= 0.52 else PALETTE["text"]
+            val_str = f"{val:.2f}".replace("-", "\u2212")
+            text_color = "white" if abs(val) >= 0.58 else PALETTE["text"]
             ax.text(
-                j, i, f"{val:.2f}",
+                j, i, val_str,
                 ha="center", va="center", color=text_color,
-                fontsize=cell_fs, fontweight="bold" if (i != j and abs(val) >= 0.30) else "normal",
+                fontsize=cell_fs, fontweight="bold" if abs(val) >= 0.30 else "normal",
+                zorder=3,
             )
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.036, pad=0.03, aspect=28)
@@ -284,7 +401,8 @@ def save_heatmap(
         fig,
         f"{title} ({label})",
         subtitle,
-        "Task 6: Correlation matrix  |  Association does not imply causation",
+        "Correlation matrix  |  Association does not imply causation",
+        extra_top=0.04,
     )
     save_chart(fig, FIG / filename)
 
@@ -296,26 +414,40 @@ def main() -> None:
 
     df_all = ensure_totals_and_diffs(load())
     df_shots = ensure_totals_and_diffs(shots_ok(load()))
+    n_shots = len(df_shots)
     print(f"Loaded all matches -> shape: {df_all.shape} | valid shots_ok -> shape: {df_shots.shape}")
+
+    # Dynamic matched bounds for paired Home/Away plots (guarantees identical scales & zero clipping).
+    sot_max = float(max(df_shots["HST"].max(), df_shots["AST"].max()))
+    goal_max = float(max(df_all["FTHG"].max(), df_all["FTAG"].max()))
+    foul_max = float(max(df_all["HF"].max(), df_all["AF"].max()))
+    yc_max = float(max(df_all["HY"].max(), df_all["AY"].max()))
+    gd_abs = float(max(abs(df_all["GoalDiff"].min()), abs(df_all["GoalDiff"].max())))
+
+    sot_xlim = (-0.8, sot_max + 0.9)
+    goal_lim = (-0.8, goal_max + 0.9)
+    foul_xlim = (-1.0, foul_max + 1.1)
+    yc_ylim = (-0.8, yc_max + 0.9)
+    gd_ylim = (-gd_abs - 1.0, gd_abs + 1.0)
 
     summary_rows: list[dict] = []
 
     scatter_specs = [
-        (df_shots, "HST", "FTHG", "Home Shots on Target vs Home Goals", "Home Shots on Target (HST)", "Full-Time Home Goals (FTHG)", "06_scatter_hst_vs_fthg.png", PALETTE["teal"], 0.12, 0.12, 0.24, False, (-0.7, 17.8), (-0.7, 9.7), 2, 2),
-        (df_shots, "AST", "FTAG", "Away Shots on Target vs Away Goals", "Away Shots on Target (AST)", "Full-Time Away Goals (FTAG)", "06_scatter_ast_vs_ftag.png", PALETTE["teal"], 0.12, 0.12, 0.24, False, (-0.7, 17.8), (-0.7, 9.7), 2, 2),
-        (df_shots, "ShotsOnTargetDiff", "GoalDiff", "Shots on Target Diff vs Goal Difference", "Shots on Target Diff (HST \u2212 AST)", "Goal Difference (FTHG \u2212 FTAG)", "06_scatter_shotsontargetdiff_vs_goaldiff.png", PALETTE["navy"], 0.12, 0.12, 0.24, True, None, (-9.7, 9.7), 5, 2),
-        (df_all, "CornersDiff", "GoalDiff", "Corners Difference vs Goal Difference", "Corners Difference (HC \u2212 AC)", "Goal Difference (FTHG \u2212 FTAG)", "06_scatter_cornersdiff_vs_goaldiff.png", PALETTE["navy"], 0.12, 0.12, 0.24, True, None, (-9.7, 9.7), 5, 2),
-        (df_all, "TotalFouls", "TotalYellow", "Total Fouls vs Total Yellow Cards", "Total Fouls (HF + AF)", "Total Yellow Cards (HY + AY)", "06_scatter_totalfouls_vs_totalyellow.png", PALETTE["purple"], 0.12, 0.12, 0.24, False, None, None, 5, 2),
-        (df_all, "HF", "HY", "Home Fouls vs Home Yellow Cards", "Home Fouls Committed (HF)", "Home Yellow Cards (HY)", "06_scatter_hf_vs_hy.png", PALETTE["purple"], 0.12, 0.12, 0.24, False, (-0.9, 27.0), (-0.7, 9.7), 5, 2),
-        (df_all, "AF", "AY", "Away Fouls vs Away Yellow Cards", "Away Fouls Committed (AF)", "Away Yellow Cards (AY)", "06_scatter_af_vs_ay.png", PALETTE["purple"], 0.12, 0.12, 0.24, False, (-0.9, 27.0), (-0.7, 9.7), 5, 2),
-        (df_all, "FTHG", "FTAG", "Home Goals vs Away Goals", "Full-Time Home Goals (FTHG)", "Full-Time Away Goals (FTAG)", "06_scatter_fthg_vs_ftag.png", PALETTE["amber"], 0.14, 0.14, 0.20, False, (-0.7, 9.7), (-0.7, 9.7), 2, 2),
+        (df_shots, "HST", "FTHG", "Home Shots on Target vs Home Goals", "Home Shots on Target (HST)", "Full-Time Home Goals (FTHG)", "06_scatter_hst_vs_fthg.png", PALETTE["teal"], 0.12, 0.12, 0.24, False, sot_xlim, goal_lim, 2, 1, False, False),
+        (df_shots, "AST", "FTAG", "Away Shots on Target vs Away Goals", "Away Shots on Target (AST)", "Full-Time Away Goals (FTAG)", "06_scatter_ast_vs_ftag.png", PALETTE["teal"], 0.12, 0.12, 0.24, False, sot_xlim, goal_lim, 2, 1, False, False),
+        (df_shots, "ShotsOnTargetDiff", "GoalDiff", "Shots on Target Diff vs Goal Difference", "Shots on Target Diff (HST \u2212 AST; + Home more)", "Goal Difference (Home \u2212 Away)", "06_scatter_shotsontargetdiff_vs_goaldiff.png", PALETTE["navy"], 0.12, 0.12, 0.24, True, None, gd_ylim, 5, 2, True, True),
+        (df_all, "CornersDiff", "GoalDiff", "Corners Difference vs Goal Difference", "Corners Difference (HC \u2212 AC; + Home more)", "Goal Difference (Home \u2212 Away)", "06_scatter_cornersdiff_vs_goaldiff.png", PALETTE["navy"], 0.12, 0.12, 0.24, True, None, gd_ylim, 5, 2, True, True),
+        (df_all, "TotalFouls", "TotalYellow", "Total Fouls vs Total Yellow Cards", "Total Fouls (HF + AF)", "Total Yellow Cards (HY + AY)", "06_scatter_totalfouls_vs_totalyellow.png", PALETTE["purple"], 0.12, 0.12, 0.24, False, None, None, 5, 2, False, False),
+        (df_all, "HF", "HY", "Home Fouls vs Home Yellow Cards", "Home Fouls Committed (HF)", "Home Yellow Cards (HY)", "06_scatter_hf_vs_hy.png", PALETTE["purple"], 0.12, 0.12, 0.24, False, foul_xlim, yc_ylim, 5, 1, False, False),
+        (df_all, "AF", "AY", "Away Fouls vs Away Yellow Cards", "Away Fouls Committed (AF)", "Away Yellow Cards (AY)", "06_scatter_af_vs_ay.png", PALETTE["purple"], 0.12, 0.12, 0.24, False, foul_xlim, yc_ylim, 5, 1, False, False),
+        (df_all, "FTHG", "FTAG", "Home Goals vs Away Goals", "Full-Time Home Goals (FTHG)", "Full-Time Away Goals (FTAG)", "06_scatter_fthg_vs_ftag.png", PALETTE["amber"], 0.14, 0.14, 0.20, False, goal_lim, goal_lim, 1, 1, False, False),
     ]
 
-    for data, x_key, y_key, title, xlabel, ylabel, fname, color, jx, jy, alpha, zlines, xlim, ylim, xs, ys in scatter_specs:
+    for data, x_key, y_key, title, xlabel, ylabel, fname, color, jx, jy, alpha, zlines, xlim, ylim, xs, ys, sx, sy in scatter_specs:
         row = save_scatter(
             data, x_key, y_key, title, xlabel, ylabel, fname,
             color=color, jitter_x=jx, jitter_y=jy, alpha=alpha, zero_lines=zlines,
-            xlim=xlim, ylim=ylim, x_step=xs, y_step=ys,
+            xlim=xlim, ylim=ylim, x_step=xs, y_step=ys, signed_x=sx, signed_y=sy,
         )
         if row:
             summary_rows.append(row)
@@ -373,13 +505,13 @@ def main() -> None:
         save_heatmap(
             df_shots, core_cols, method, label,
             "Core Match Stats Correlation",
-            "Lower triangle shown to remove duplicates  \u00b7  n = 4,179 (valid shot records)",
+            f"Lower triangle shown  \u00b7  n = {n_shots:,} (valid shot records)",
             f"06_heatmap_core_{method}.png",
         )
         save_heatmap(
             df_shots, diff_cols, method, label,
             "Home \u2212 Away Differences Correlation",
-            "Lower triangle shown to remove duplicates  \u00b7  n = 4,179 (valid shot records)",
+            f"All variables defined as Home \u2212 Away  \u00b7  n = {n_shots:,} (valid shot records)",
             f"06_heatmap_diffs_{method}.png",
         )
 

@@ -23,7 +23,7 @@ from scipy import stats
 from statsmodels.stats.proportion import proportion_confint
 
 from common import load, TAB, FIG, PERIODS, ALPHA
-from plot_style import PALETTE, apply_style, finalize_layout, save_chart
+from plot_style import PALETTE, apply_style, finalize_layout, save_chart, signed_tick_formatter
 
 CONF = 1 - ALPHA
 SEED = 105          # fixed seed so the bootstrap CIs are reproducible
@@ -110,9 +110,17 @@ def qq_plot(df):
     """Q-Q plot of goal difference (2x2 slide-friendly grid at 300 DPI)."""
     apply_style()
     groups = list(subsets(df))
-    fig, axes = plt.subplots(2, 2, figsize=(10.2, 7.8), sharex=True, sharey=True)
+    gd_abs = int(max(abs(df["GoalDiff"].min()), abs(df["GoalDiff"].max())))
+    tick_cap = int(np.ceil(gd_abs / 2) * 2)
+
+    fig, axes = plt.subplots(2, 2, figsize=(10.6, 8.1), sharex=True, sharey=True)
     for ax, (group, sub) in zip(axes.flat, groups):
-        (osm, osr), (slope, intercept, r) = stats.probplot(sub["GoalDiff"], dist="norm", fit=True)
+        vals = sub["GoalDiff"].astype(float).to_numpy()
+        (osm, osr), (slope, intercept, r) = stats.probplot(vals, dist="norm", fit=True)
+        _, p_sw = stats.shapiro(vals)
+        p_txt = "p < 0.001" if p_sw < 0.001 else f"p = {p_sw:.3f}"
+
+        ax.axhline(0, color=PALETTE["slate"], linestyle=":", linewidth=0.85, alpha=0.55, zorder=2)
         ax.scatter(
             osm, osr, s=16, alpha=0.52,
             color=PALETTE["navy"], edgecolors="none", zorder=3,
@@ -123,19 +131,22 @@ def qq_plot(df):
             color=PALETTE["crimson"], linewidth=1.9, label="Normal reference", zorder=4,
         )
         ax.text(
-            0.04, 0.92, f"$R^2$ = {r ** 2:.4f}",
+            0.04, 0.94, f"$R^2$ = {r ** 2:.4f}\nShapiro {p_txt}",
             transform=ax.transAxes, ha="left", va="top",
-            fontsize=9.2, fontweight="bold", color=PALETTE["text"],
-            bbox=dict(boxstyle="round,pad=0.28", facecolor="white", edgecolor=PALETTE["grid"], alpha=0.94),
+            fontsize=8.9, fontweight="bold", color=PALETTE["text"],
+            bbox=dict(boxstyle="round,pad=0.28", facecolor="white", edgecolor=PALETTE["grid"], alpha=0.95),
         )
         ax.set_title(f"{group}  (n = {len(sub):,})", fontsize=11.0, fontweight="bold", pad=8, color=PALETTE["text"])
         ax.grid(True, linestyle="--", linewidth=0.65, color=PALETTE["grid"], alpha=0.9)
         ax.set_axisbelow(True)
 
+    axes[0, 0].set_xlim(-4.15, 4.15)
+    axes[0, 0].set_xticks([-3, -2, -1, 0, 1, 2, 3])
+    axes[0, 0].set_ylim(-gd_abs - 1.0, gd_abs + 1.0)
+    axes[0, 0].set_yticks(np.arange(-tick_cap, tick_cap + 1, 2))
+    axes[0, 0].yaxis.set_major_formatter(signed_tick_formatter(0))
     for ax in axes[1, :]:
         ax.set_xlabel("Theoretical normal quantiles", fontsize=10.2)
-    from matplotlib.ticker import MultipleLocator
-    axes[0, 0].yaxis.set_major_locator(MultipleLocator(2))
     for ax in axes[:, 0]:
         ax.set_ylabel("Goal difference (Home \u2212 Away)", fontsize=10.2)
     axes[0, 0].legend(
@@ -145,9 +156,9 @@ def qq_plot(df):
     finalize_layout(
         fig,
         "Normal Q-Q Plots of Goal Difference",
-        "Discrete integer outcomes produce visible horizontal steps relative to the normal line",
-        "Task 5: Normality check  |  Abdelwahab Abulnasr",
-        extra_top=0.05,
+        "Discrete integer steps reject normality (Shapiro p < 0.001)  \u00b7  + Home win, 0 Draw, \u2212 Away win",
+        f"Normality check  |  n = {len(df):,} matches",
+        extra_top=0.06,
     )
     path = FIG / "05_qq_goaldiff.png"
     save_chart(fig, path)
