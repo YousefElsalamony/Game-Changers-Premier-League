@@ -23,6 +23,7 @@ from scipy import stats
 from statsmodels.stats.proportion import proportion_confint
 
 from common import load, TAB, FIG, PERIODS, ALPHA
+from plot_style import PALETTE, apply_style, finalize_layout, save_chart
 
 CONF = 1 - ALPHA
 SEED = 105          # fixed seed so the bootstrap CIs are reproducible
@@ -106,21 +107,50 @@ def normality_table(df):
 
 
 def qq_plot(df):
-    """Q-Q plot of goal difference (All + each period)."""
+    """Q-Q plot of goal difference (2x2 slide-friendly grid at 300 DPI)."""
+    apply_style()
     groups = list(subsets(df))
-    fig, axes = plt.subplots(1, len(groups), figsize=(4.2 * len(groups), 4.4), sharey=True)
-    for ax, (group, sub) in zip(axes, groups):
-        stats.probplot(sub["GoalDiff"], dist="norm", plot=ax)
-        ax.get_lines()[0].set(markersize=4, alpha=0.6)
-        ax.set_title(f"{group} (n={len(sub)})")
-        ax.set_xlabel("Theoretical quantiles")
-    axes[0].set_ylabel("Goal difference (home - away)")
-    fig.suptitle("Normal Q-Q plot of goal difference "
-                 "(goal difference is discrete, so points form steps)")
-    fig.tight_layout()
+    fig, axes = plt.subplots(2, 2, figsize=(10.2, 7.8), sharex=True, sharey=True)
+    for ax, (group, sub) in zip(axes.flat, groups):
+        (osm, osr), (slope, intercept, r) = stats.probplot(sub["GoalDiff"], dist="norm", fit=True)
+        ax.scatter(
+            osm, osr, s=16, alpha=0.52,
+            color=PALETTE["navy"], edgecolors="none", zorder=3,
+        )
+        x_line = np.array([osm.min(), osm.max()])
+        ax.plot(
+            x_line, slope * x_line + intercept,
+            color=PALETTE["crimson"], linewidth=1.9, label="Normal reference", zorder=4,
+        )
+        ax.text(
+            0.04, 0.92, f"$R^2$ = {r ** 2:.4f}",
+            transform=ax.transAxes, ha="left", va="top",
+            fontsize=9.2, fontweight="bold", color=PALETTE["text"],
+            bbox=dict(boxstyle="round,pad=0.28", facecolor="white", edgecolor=PALETTE["grid"], alpha=0.94),
+        )
+        ax.set_title(f"{group}  (n = {len(sub):,})", fontsize=11.0, fontweight="bold", pad=8, color=PALETTE["text"])
+        ax.grid(True, linestyle="--", linewidth=0.65, color=PALETTE["grid"], alpha=0.9)
+        ax.set_axisbelow(True)
+
+    for ax in axes[1, :]:
+        ax.set_xlabel("Theoretical normal quantiles", fontsize=10.2)
+    from matplotlib.ticker import MultipleLocator
+    axes[0, 0].yaxis.set_major_locator(MultipleLocator(2))
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Goal difference (Home \u2212 Away)", fontsize=10.2)
+    axes[0, 0].legend(
+        loc="lower right", frameon=True,
+        facecolor="white", edgecolor=PALETTE["grid"], fontsize=8.8,
+    )
+    finalize_layout(
+        fig,
+        "Normal Q-Q Plots of Goal Difference",
+        "Discrete integer outcomes produce visible horizontal steps relative to the normal line",
+        "Task 5: Normality check  |  Abdelwahab Abulnasr",
+        extra_top=0.05,
+    )
     path = FIG / "05_qq_goaldiff.png"
-    fig.savefig(path, dpi=200)
-    plt.close(fig)
+    save_chart(fig, path)
     return path
 
 
