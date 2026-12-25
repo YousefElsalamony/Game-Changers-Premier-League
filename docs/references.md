@@ -2,7 +2,7 @@
 
 ## Data (verified)
 1. football-data.co.uk. England Football Results, Premier League (E0.csv, seasons 2015/16 - 2025/26). https://football-data.co.uk/englandm.php . Downloaded manually on 20 Dec 2026.
-2. football-data.co.uk. Notes on the data columns (open the link and confirm it works before citing): https://www.football-data.co.uk/notes.txt
+2. football-data.co.uk. Notes on the data columns: https://www.football-data.co.uk/notes.txt
 
 ## Facts verified with sources (Task 1)
 - [x] Date the 2019/20 season was suspended: **13 March 2020** (last match played in dataset: 9 March 2020).
@@ -29,10 +29,11 @@
 12. *What's new in 2022/23: Five substitutes* — Premier League (22 Jul 2022). https://www.premierleague.com/en/news/2669074 (accessed 20 Dec 2026). Supports: 5 subs from 2022/23 starting 5 Aug 2022 (bench up from 7 to 9).
 13. *How the Laws of the Game are changing in 2026/27 Premier League* — Premier League (23 Aug 2026). https://www.premierleague.com/en/news/4688755/whats-new-in-202627-laws-of-the-game (accessed 20 Dec 2026). Supports: 5 subs remained in force through 2025/26 (2026/27 only adds a 10-second leave limit).
 
-## Notes handed off to Task 2 (Data Cleaning cross-checks)
-- Suspicious referee typos in raw CSVs to inspect/document (official PL match pages):
+## Data-quality anomalies cross-checked in Task 2
+Documented in `docs/data_cleaning_log.md` (raw CSVs preserved without silent edits):
+- Suspicious referee typos in raw CSVs (verified via official PL match pages; referee is not used in H1–H4):
   - `2021-05-16` Everton v Sheffield United (`A Moss` -> Jonathan Moss): https://www.premierleague.com/en/match/2128638/everton-vs-sheffield-united
   - `2025-02-14` Brighton v Chelsea (`K Kavanagh` -> Chris Kavanagh): https://www.premierleague.com/en/match/2444711/brighton-and-hove-albion-vs-chelsea/info
   - `2025-04-14` Bournemouth v Fulham (`O Oliver` -> Michael Oliver): https://www.premierleague.com/en/match/2444780/bournemouth-vs-fulham/info
-  - `2017-05-21` Leicester v Bournemouth (`l Mason` -> Lee Mason, double-check official page / SofaScore)
-- Flagged match `ShotsFlag == 1`: `2021-08-15` Newcastle 2-4 West Ham (`AS=8, AST=9`) — verify manually on SofaScore / 365Scores.
+  - `2017-05-21` Leicester v Bournemouth (`l Mason` -> Lee Mason)
+- Flagged match `ShotsFlag == 1`: `2021-08-15` Newcastle 2-4 West Ham (`AS=8, AST=9`) — excluded from shot-based summaries and correlations via `common.shots_ok()`.

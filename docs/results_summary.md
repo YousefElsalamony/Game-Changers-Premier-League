@@ -69,7 +69,7 @@ Strongest correlations with goals/goal difference (`results/tables/correlations_
 |---|---|---|---|
 | Home Shots on Target vs Home Goals | 4,179 | 0.598 | 0.589 |
 | Away Shots on Target vs Away Goals | 4,179 | 0.599 | 0.567 |
-| Shots on Target Difference vs Goal Difference | 4,179 | 0.641 | 0.616 |
+| Shots on Target Diff vs Goal Difference | 4,179 | 0.641 | 0.616 |
 
 Shots-on-target difference vs goal difference by period (`results/tables/06_goaldiff_corr_by_period.csv`) stays strong in all three periods, so the on-pitch link between chance creation and scoring did not weaken behind closed doors:
 
