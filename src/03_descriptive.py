@@ -11,7 +11,7 @@ Outputs:
 """
 
 import pandas as pd
-from common import load, TAB, PERIODS
+from common import load, shots_ok, TAB, PERIODS
 
 
 # ==========================================
@@ -29,12 +29,12 @@ print("Number of matches:", len(df))
 # ==========================================
 
 numeric_columns = [
-    "FTHG", "FTAG", "TotalGoals",
+    "FTHG", "FTAG", "TotalGoals", "GoalDiff",
     "HTHG", "HTAG",
     "HS", "AS", "HST", "AST",
     "HF", "AF", "HC", "AC",
     "HY", "AY", "HR", "AR",
-    "TotalShots", "TotalShotsOnTarget",
+    "TotalShots",
     "TotalFouls", "TotalCorners",
     "TotalYellow", "TotalRed",
     "HomePoints", "AwayPoints"
@@ -50,15 +50,18 @@ numeric_columns = [
 # 3. DESCRIPTIVE STATISTICS FUNCTION
 # ==========================================
 
+SHOT_COLUMNS = {"HS", "AS", "HST", "AST", "TotalShots"}
+
 def calculate_descriptive_stats(data, group_column):
 
     results = []
 
-    for group_name, group in data.groupby(group_column):
+    for group_name, group in data.groupby(group_column, observed=True):
+        valid_shots = shots_ok(group)
 
         for column in numeric_columns:
-
-            values = group[column].dropna()
+            source = valid_shots if column in SHOT_COLUMNS else group
+            values = source[column].dropna()
 
             if values.empty:
                 continue
@@ -87,7 +90,8 @@ desc_by_season = calculate_descriptive_stats(
     "Season"
 )
 
-desc_by_season.to_csv(
+TAB.mkdir(parents=True, exist_ok=True)
+desc_by_season.round(4).to_csv(
     TAB / "desc_by_season.csv",
     index=False
 )
@@ -111,7 +115,7 @@ desc_by_period = calculate_descriptive_stats(
     "Period"
 )
 
-desc_by_period.to_csv(
+desc_by_period.round(4).to_csv(
     TAB / "desc_by_period.csv",
     index=False
 )
@@ -148,7 +152,7 @@ result_rates["Total Matches"] = result_counts.sum(axis=1)
 
 result_rates = result_rates.reset_index()
 
-result_rates.to_csv(
+result_rates.round(4).to_csv(
     TAB / "result_rates_by_period.csv",
     index=False
 )
@@ -172,7 +176,7 @@ goal_distribution_season["Percentage"] = (
     * 100
 )
 
-goal_distribution_season.to_csv(
+goal_distribution_season.round(4).to_csv(
     TAB / "goal_distribution_by_season.csv",
     index=False
 )
@@ -192,11 +196,11 @@ goal_distribution_period = (
 
 goal_distribution_period["Percentage"] = (
     goal_distribution_period["Frequency"]
-    / goal_distribution_period.groupby("Period")["Frequency"].transform("sum")
+    / goal_distribution_period.groupby("Period", observed=True)["Frequency"].transform("sum")
     * 100
 )
 
-goal_distribution_period.to_csv(
+goal_distribution_period.round(4).to_csv(
     TAB / "goal_distribution_by_period.csv",
     index=False
 )
