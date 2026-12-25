@@ -1,5 +1,7 @@
 # Game Changers
 
+[![Full Pipeline CI](https://github.com/YousefElsalamony/Game-Changers-Premier-League/actions/workflows/main.yml/badge.svg)](https://github.com/YousefElsalamony/Game-Changers-Premier-League/actions/workflows/main.yml)
+
 **How Empty Stadiums, VAR, and Five Substitutions Changed the Premier League (2015/16–2025/26)**
 
 An end-to-end statistical analysis of 11 Premier League seasons (4,180 matches) examining whether home-field advantage is statistically real, how it shifted behind closed doors during COVID-19, and how major rule changes (VAR and five substitutions) relate to match-level outcomes.
@@ -64,7 +66,8 @@ Game-Changers-Premier-League/
 │   ├── 05_statistical_analysis.py
 │   ├── 06_correlation.py     # Pearson/Spearman matrices & scatter plots
 │   ├── 07_hypothesis_tests.py
-│   └── 08_era_analysis.py    # Descriptive VAR & five-substitution comparisons
+│   ├── 08_era_analysis.py    # Descriptive VAR & five-substitution comparisons
+│   └── run_all.py            # One-command full pipeline runner & output verifier
 └── requirements.txt
 ```
 
@@ -74,7 +77,13 @@ Game-Changers-Premier-League/
 pip install -r requirements.txt
 ```
 
-Run the pipeline in order from the repository root:
+Run the entire pipeline with one command (and verify all outputs):
+
+```bash
+python src/run_all.py --verify
+```
+
+Or run each script individually in order from the repository root:
 
 ```bash
 python src/01_merge_data.py
