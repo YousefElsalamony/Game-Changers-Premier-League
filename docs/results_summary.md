@@ -8,7 +8,7 @@ Every number below is read from the CSV outputs in `results/tables/`, which are 
 
 Home advantage in the Premier League (2015/16–2025/26, n = 4,180 matches) is statistically real but modest: home teams averaged 1.550 goals versus 1.273 away, a mean difference of 0.276 goals per match (95% CI 0.219 to 0.334; p < 0.0001; Cohen's dz = 0.146). Home teams won 44.3% of matches overall.
 
-That advantage fell behind closed doors: the home-win rate dropped from 45.7% (Pre-COVID) to 39.6% (Closed Doors), a change of -6.1 percentage points (95% CI -11.0 to -1.1 pp; p = 0.0171). Mean goal difference fell from 0.336 to 0.081; the Closed Doors 95% CI (-0.095 to 0.256) includes zero, so the goal-margin reduction is less conclusive than the home-win-rate reduction. By Post-COVID, home wins recovered to 44.2% and goal difference to 0.268, close to the Pre-COVID baseline. The pre-specified interpretation is an association with the pandemic period, not proof that empty stadiums caused the decline.
+That advantage fell behind closed doors: the home-win rate dropped from 45.7% (Pre-COVID) to 39.6% (Closed Doors), a change of -6.1 percentage points (95% CI -11.0 to -1.1 pp; p = 0.0171). Mean goal difference fell from 0.336 (Pre-COVID) to 0.081 (Closed Doors); the Closed Doors 95% CI (-0.095 to 0.256) includes zero, so the mean goal difference in that period is not statistically distinguishable from zero at the 95% level. The drop from Pre-COVID is statistically significant (-0.256 goals, p = 0.0102), but the goal-margin reduction is less conclusive than the home-win-rate reduction. By Post-COVID, home wins recovered to 44.2% and goal difference to 0.268, close to the Pre-COVID baseline. The pre-specified interpretation is an association with the pandemic period, not proof that empty stadiums caused the decline.
 
 ## 2. Pre-specified hypothesis tests (H1–H4)
 
@@ -55,7 +55,7 @@ Regression with Pre-COVID as the reference category (`results/tables/regression_
 | OLS: GoalDiff ~ Period | Intercept (Pre-COVID) | 0.336 [0.251, 0.422] | < 0.0001 | R2 = 0.002 |
 | OLS: GoalDiff ~ Period | Closed Doors vs Pre-COVID | -0.256 [-0.451, -0.061] | 0.0102 | R2 = 0.002 |
 | OLS: GoalDiff ~ Period | Post-COVID vs Pre-COVID | -0.068 [-0.190, 0.053] | 0.2683 | R2 = 0.002 |
-| Logit: HomeWin ~ Period | Intercept (Pre-COVID) | -0.171 [-0.263, -0.078] (OR 0.843) | 0.0003 | Pseudo_R2 = 0.001 |
+| Logit: HomeWin ~ Period | Intercept (Pre-COVID) | -0.171 [-0.263, -0.078] (odds 0.843) | 0.0003 | Pseudo_R2 = 0.001 |
 | Logit: HomeWin ~ Period | Closed Doors vs Pre-COVID | -0.251 [-0.457, -0.044] (OR 0.778) | 0.0173 | Pseudo_R2 = 0.001 |
 | Logit: HomeWin ~ Period | Post-COVID vs Pre-COVID | -0.064 [-0.193, 0.066] (OR 0.938) | 0.3327 | Pseudo_R2 = 0.001 |
 
@@ -145,8 +145,8 @@ Proposed 12-slide order for the group presentation. Before submitting, verify th
 |---|---|---|
 | 1 | Title, research question & scope (11 seasons, 4,180 matches) | `docs/plan.md` §1; `data/processed/matches_clean.csv`; `results/tables/matches_per_season_period.csv` |
 | 2 | Sources, cleaning & period definitions (1,808 / 472 / 1,900 matches) | `docs/references.md`; `docs/data_cleaning_log.md`; `results/tables/data_dictionary.csv`; `results/tables/matches_per_season_period.csv` |
-| 3 | Descriptive statistics by season & period | `results/tables/ci_by_period.csv` (Task 3 / Task 5) |
-| 4 | Trends, boxplots & period comparisons (COVID shaded) | `results/figures/04_*.png` (Task 4; check generated filenames) |
+| 3 | Descriptive statistics by period only (season-level tables awaiting Task 3) | `results/tables/ci_by_period.csv` (Task 5; season-level stats pending Task 3) |
+| 4 | Trends, boxplots & period comparisons (COVID shaded) | `results/figures/04_trend_goaldiff.png`; `results/figures/04_goals_by_period.png`; `results/figures/04_boxplot_goaldiff.png` (Task 4) |
 | 5 | H1: home vs away goals (paired t-test + Wilcoxon) | `results/tables/hypothesis_tests.csv` (Task 7) |
 | 6 | H2: home-win rates Pre-COVID vs Closed Doors + sensitivity | `results/tables/hypothesis_tests.csv` (Task 7) |
 | 7 | H3: results by period & H4: Poisson goodness-of-fit | `results/tables/hypothesis_tests.csv`; `results/tables/h4_poisson.csv` (Tasks 5, 7) |

@@ -331,11 +331,15 @@ def build_results_summary(df: pd.DataFrame, era_tables: dict[str, pd.DataFrame])
         f"{100 * h2['Estimate']:+.1f} percentage points "
         f"(95% CI {100 * h2['Estimate_CI_95_Low']:+.1f} to {100 * h2['Estimate_CI_95_High']:+.1f} pp; "
         f"p {p_phrase(h2['P_value'])}). Mean goal difference fell from "
-        f"{fmt(ci_val('GoalDiff', 'Pre-COVID'))} to {fmt(ci_val('GoalDiff', 'Closed Doors'))}; "
-        f"the Closed Doors 95% CI "
+        f"{fmt(ci_val('GoalDiff', 'Pre-COVID'))} (Pre-COVID) to "
+        f"{fmt(ci_val('GoalDiff', 'Closed Doors'))} (Closed Doors); the Closed Doors 95% CI "
         f"({fmt(ci_val('GoalDiff', 'Closed Doors', 'CI_low'))} to "
-        f"{fmt(ci_val('GoalDiff', 'Closed Doors', 'CI_high'))}) includes zero, so the "
-        f"goal-margin reduction is less conclusive than the home-win-rate reduction. "
+        f"{fmt(ci_val('GoalDiff', 'Closed Doors', 'CI_high'))}) includes zero, so the mean "
+        f"goal difference in that period is not statistically distinguishable from zero at the 95% level. "
+        f"The drop from Pre-COVID is statistically significant "
+        f"({fmt(reg_val('OLS: GoalDiff ~ Period', 'Closed Doors vs Pre-COVID', 'Coef'))} goals, "
+        f"p {p_phrase(reg_val('OLS: GoalDiff ~ Period', 'Closed Doors vs Pre-COVID', 'p_value'))}), "
+        f"but the goal-margin reduction is less conclusive than the home-win-rate reduction. "
         f"By Post-COVID, home wins recovered to {100 * ci_val('HomeWin', 'Post-COVID'):.1f}% "
         f"and goal difference to {fmt(ci_val('GoalDiff', 'Post-COVID'))}, close to the "
         f"Pre-COVID baseline. The pre-specified interpretation is an association with "
@@ -453,7 +457,11 @@ def build_results_summary(df: pd.DataFrame, era_tables: dict[str, pd.DataFrame])
                         r["Model"],
                         r["Term"],
                         f"{fmt(r['Coef'])} [{fmt(r['CI_low'])}, {fmt(r['CI_high'])}]"
-                        + (f" (OR {fmt(r['Exp_coef'])})" if pd.notna(r.get("Exp_coef")) else ""),
+                        + (
+                            f" (odds {fmt(r['Exp_coef'])})"
+                            if pd.notna(r.get("Exp_coef")) and str(r.get("Term", "")).startswith("Intercept")
+                            else (f" (OR {fmt(r['Exp_coef'])})" if pd.notna(r.get("Exp_coef")) else "")
+                        ),
                         p_fmt(r["p_value"]),
                         f"{r['Fit_stat']} = {fmt(r['Fit_value'])}",
                     ]
@@ -623,10 +631,11 @@ def build_results_summary(df: pd.DataFrame, era_tables: dict[str, pd.DataFrame])
         ["2", "Sources, cleaning & period definitions ("
          + " / ".join(f"{int((df['Period'] == p).sum()):,}" for p in PERIODS) + " matches)",
          "`docs/references.md`; `docs/data_cleaning_log.md`; `results/tables/data_dictionary.csv`; `results/tables/matches_per_season_period.csv`"],
-        ["3", "Descriptive statistics by season & period",
-         "`results/tables/ci_by_period.csv` (Task 3 / Task 5)"],
+        ["3", "Descriptive statistics by period only (season-level tables awaiting Task 3)",
+         "`results/tables/ci_by_period.csv` (Task 5; season-level stats pending Task 3)"],
         ["4", "Trends, boxplots & period comparisons (COVID shaded)",
-         "`results/figures/04_*.png` (Task 4; check generated filenames)"],
+         "`results/figures/04_trend_goaldiff.png`; `results/figures/04_goals_by_period.png`; "
+         "`results/figures/04_boxplot_goaldiff.png` (Task 4)"],
         ["5", "H1: home vs away goals (paired t-test + Wilcoxon)",
          "`results/tables/hypothesis_tests.csv` (Task 7)"],
         ["6", "H2: home-win rates Pre-COVID vs Closed Doors + sensitivity",
