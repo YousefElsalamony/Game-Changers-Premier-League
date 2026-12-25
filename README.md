@@ -37,6 +37,28 @@ All hypotheses and decision rules (α = 0.05) are pre-specified in `docs/plan.md
 
 Rule-change comparisons (VAR from `2019/20`; five substitutions during `2020-06-17`–`2020-07-26` and from `2022-08-05` onward) are strictly descriptive and non-causal due to overlapping seasonal and regulatory changes.
 
+## Key Findings at a Glance
+
+Home advantage across 4,180 Premier League matches (2015/16–2025/26) is **statistically real but modest**, dropped significantly behind closed doors, and recovered once full crowds returned. All values below match [`docs/results_summary.md`](docs/results_summary.md) and `results/tables/`.
+
+| Metric / Test | Pre-COVID (`n=1,808`) | Closed Doors (`n=472`) | Post-COVID (`n=1,900`) | Headline Inference |
+|---|---|---|---|---|
+| **Home-Win Rate** | `45.7%` `[43.5%, 48.0%]` | `39.6%` `[35.3%, 44.1%]` | `44.2%` `[41.9%, 46.4%]` | **H2:** `-6.1 pp` (`p = 0.0171`); sensitivity `-6.9 pp` (`p = 0.0098`) |
+| **Mean Goal Diff (H − A)** | `+0.336` `[0.251, 0.422]` | `+0.081` `[-0.095, 0.256]` | `+0.268` `[0.182, 0.353]` | **H1:** overall `+0.276` (`p < 0.0001`, `dz = 0.146`); OLS `-0.256` (`p = 0.0102`) |
+| **Total Goals / Match** | `2.746` `[2.670, 2.821]` | `2.699` `[2.545, 2.854]` | `2.927` `[2.852, 3.002]` | **H4:** `TotalGoals` fits Poisson (`λ = 2.823`, `p = 0.1955`); `FTHG`/`FTAG` overdispersed |
+| **Result × Period / Shots** | `r = 0.635` (SoT vs GD) | `r = 0.685` (SoT vs GD) | `r = 0.636` (SoT vs GD) | **H3:** `p = 0.0179` (`Cramér's V = 0.038`); overall SoT–GD `r = 0.641` (`n = 4,179`) |
+
+### Visual Highlights
+
+![Seasonal Goal Difference Trend](results/figures/04_trend_goaldiff.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="results/figures/04_goals_by_period.png" alt="Goals by Period" /></td>
+    <td width="50%"><img src="results/figures/06_heatmap_core_pearson.png" alt="Core Match Correlations" /></td>
+  </tr>
+</table>
+
 ## Repository Structure
 
 ```text
